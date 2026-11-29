@@ -297,17 +297,37 @@ public class Settings {
     public static final String PREF_DEEP_SLEEP = "p60DeepSleep";
     public static final String DEEP_SLEEP_PROPERTY = "mumla.p60.deepSleep";
 
+    /**
+     * P60 experiment: behave on the network exactly like the first build (the
+     * original Mumla). Switches off every connection and battery change made
+     * since; the hardware PTT handling is not affected.
+     */
+    public static final String PREF_LEGACY_NETWORK = "p60LegacyNetwork";
+
+    public boolean isLegacyNetwork() {
+        return preferences.getBoolean(PREF_LEGACY_NETWORK, false);
+    }
+
     public boolean isMicOffEnabled() {
-        return preferences.getBoolean(PREF_MIC_OFF, false);
+        return !isLegacyNetwork() && preferences.getBoolean(PREF_MIC_OFF, false);
     }
 
     public boolean isDeepSleepEnabled() {
-        return preferences.getBoolean(PREF_DEEP_SLEEP, false);
+        return !isLegacyNetwork() && preferences.getBoolean(PREF_DEEP_SLEEP, false);
     }
 
     public int getPingIntervalSeconds() {
+        if (isLegacyNetwork()) return PING_INTERVAL_NORMAL;
         // CPU sleep is pointless with a ping every 5 s, so it implies the long interval
-        return (isBatterySaverEnabled() || isDeepSleepEnabled()) ? PING_INTERVAL_SAVER : PING_INTERVAL_NORMAL;
+        return (preferences.getBoolean(PREF_BATTERY_SAVER, false) || isDeepSleepEnabled())
+                ? PING_INTERVAL_SAVER : PING_INTERVAL_NORMAL;
+    }
+
+    /** Delay of the network library's own reconnect timer, milliseconds. */
+    public int getLibraryReconnectDelay() {
+        // First build: the library retries by itself every 10 s. Otherwise its timer
+        // is pushed far out and the reconnect watch in MumlaService drives the retries.
+        return isLegacyNetwork() ? 10000 : 10 * 60 * 1000;
     }
 
     /**

@@ -283,4 +283,6 @@
     <string name="p60MicOffSum">The microphone is opened only while you transmit. The first fraction of a second after pressing PTT may be cut off.</string>
     <string name="p60DeepSleep">CPU sleep in silence (experimental)</string>
     <string name="p60DeepSleepSum">The processor sleeps while nobody speaks and wakes every 20 s for a ping. The start of an incoming message may be late. Applies from the next connection.</string>
+    <string name="p60Legacy">Network as in the first build (experiment)</string>
+    <string name="p60LegacySum">Switches off everything added to the connection since the first build: background reconnect, network change handling, ping check, battery saver, microphone release and CPU sleep. PTT is not affected. Applies from the next connection.</string>
 </resources>

@@ -292,6 +292,7 @@ public class PttDiagnosticsActivity extends Activity implements PttAccessibility
                 + " echo=" + settings.getEchoCancellationMethod()
                 + " handset=" + settings.isHandsetMode()
                 + " halfDuplex=" + settings.isHalfDuplex()
+                + " firstBuildNetwork=" + settings.isLegacyNetwork()
                 + " saver=" + settings.isBatterySaverEnabled()
                 + " micOff=" + settings.isMicOffEnabled()
                 + " cpuSleep=" + settings.isDeepSleepEnabled()

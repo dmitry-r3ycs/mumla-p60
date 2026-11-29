@@ -335,6 +335,7 @@ public class MumlaService extends HumlaService implements
     /** Drops a connection that can no longer work and reconnects right away. */
     private void forceReconnect(String reason) {
         if (mForceReconnectPending) return;
+        if (mLegacyNetwork || mSettings.isLegacyNetwork()) return;
         if (getConnectionState() != ConnectionState.CONNECTED) return;
         if (!mSettings.isAutoReconnectEnabled()) return;
         p60Event("forced reconnect: " + reason);
@@ -510,6 +511,8 @@ public class MumlaService extends HumlaService implements
     private static final String KEEPALIVE_ACTION = "se.lublin.mumla.p60.KEEPALIVE";
     /** The library does not hold its wake lock for this connection. */
     private boolean mDeepSleep;
+    /** Experiment: this connection runs with the network behaviour of the first build. */
+    private boolean mLegacyNetwork;
     private BroadcastReceiver mKeepAliveReceiver;
     private android.app.PendingIntent mKeepAliveIntent;
     private PowerManager.WakeLock mKeepAliveWakeLock;
@@ -867,7 +870,8 @@ public class MumlaService extends HumlaService implements
 
         @Override
         public void onDisconnected(HumlaException e) {
-            if ((e != null && isReconnecting()) || mForceReconnectPending) {
+            if (!mLegacyNetwork && !mSettings.isLegacyNetwork()
+                    && ((e != null && isReconnecting()) || mForceReconnectPending)) {
                 // P60: stay a foreground service while waiting for the network.
                 // Otherwise Android may stop the app in the background and a
                 // later reconnect would have no access to the microphone.
@@ -1144,8 +1148,10 @@ public class MumlaService extends HumlaService implements
         mReconnectAttempts = 0;
         mConnectedPingInterval = Integer.getInteger(Settings.PING_INTERVAL_PROPERTY, Settings.PING_INTERVAL_NORMAL);
         mDeepSleep = Boolean.getBoolean(Settings.DEEP_SLEEP_PROPERTY);
+        mLegacyNetwork = mSettings.isLegacyNetwork();
         p60Event("connected, ping every " + mConnectedPingInterval + " s, micOff="
-                + Boolean.getBoolean(Settings.MIC_OFF_PROPERTY) + ", cpuSleep=" + mDeepSleep);
+                + Boolean.getBoolean(Settings.MIC_OFF_PROPERTY) + ", cpuSleep=" + mDeepSleep
+                + (mLegacyNetwork ? ", FIRST-BUILD NETWORK MODE" : ""));
         stopReconnectWatch();
         try {
             super.onConnectionSynchronized();
@@ -1153,9 +1159,11 @@ public class MumlaService extends HumlaService implements
             Log.d(TAG, "exception in onConnectionSynchronized: " + e);
             return;
         }
-        startLinkWatch();
-        startBluetoothWatch();
-        if (mDeepSleep) startKeepAlive();
+        if (!mLegacyNetwork) {
+            startLinkWatch();
+            startBluetoothWatch();
+            if (mDeepSleep) startKeepAlive();
+        }
 
         // Restore mute/deafen state
         if(mSettings.isMuted() || mSettings.isDeafened()) {
@@ -1230,6 +1238,7 @@ public class MumlaService extends HumlaService implements
                 changedExtras.putInt(HumlaService.EXTRAS_AUDIO_STREAM, mSettings.isHandsetMode() ?
                                      AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
                 break;
+            case Settings.PREF_LEGACY_NETWORK:
             case Settings.PREF_MIC_OFF:
             case Settings.PREF_DEEP_SLEEP:
             case Settings.PREF_BATTERY_SAVER:
